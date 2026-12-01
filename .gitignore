@@ -40,6 +40,8 @@ docs/
 thesis_overleaf/
 thesis_overleaf.zip
 thesis_overleaf_light/
+src/build_thesis_assets.py
+src/build_overleaf_zip.py
 
 # Font files (Microsoft-copyrighted – install locally)
 assets/fonts/
@@ -53,3 +55,6 @@ collected_dataset/person1/person1_compare*
 # Simulated-data figures
 outputs/figures/pilot_simulated_profiles.png
 thesis_overleaf/figures/pilot_simulated_profiles.png
+
+# Raw pilot heart-rate samples (kept local)
+collected_dataset/person1/person1_seqA_samples.csv

@@ -10,8 +10,6 @@ tqdm>=4.66
 statsmodels>=0.14
 shap>=0.46
 wfdb>=4.1
-markdown>=3.6
-xhtml2pdf>=0.2.15
 
 # torch is intentionally left out of this file: `pip install -r` would pull
 # PyPI's default (CUDA) build, which is large and unnecessary here (Month 2's

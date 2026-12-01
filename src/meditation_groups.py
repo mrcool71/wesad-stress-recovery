@@ -1,4 +1,4 @@
-"""Meditation-related impact on recovery parameters (advisor request).
+"""Meditation-related impact on recovery parameters.
 
 WESAD's protocol order was counterbalanced across subjects: after the 20-min
 baseline, half the subjects went Stress -> Meditation -> Amusement -> Meditation,

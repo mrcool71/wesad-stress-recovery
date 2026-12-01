@@ -1,14 +1,12 @@
 """Interrupted Time Series Analysis (ITSA) of the meditation-recovery
-question (professor request, Month-2 add-on).
+question.
 
 Rather than the naive pre/post comparison in ``meditation_groups.py`` (a
 single scalar T_recovered - stress_end per subject, Mann-Whitney A vs B),
 this fits a segmented regression per subject that treats "stress ends" as a
 clean, known intervention (T0 = stress_end_s) and estimates the recovery
 effect as *observed vs. counterfactual* (the stress-phase trend extrapolated
-forward), exactly the identification strategy described in the professor's
-attached article ("How I Built a Multi-Agent System for Interrupted Time
-Series Analysis"):
+forward), following the usual ITSA set-up (Wagner et al. 2002; Bernal et al. 2017):
 
     y_t = beta0 + beta1*t + beta2*E_t + beta3*(t - t0)*E_t + eps_t
 

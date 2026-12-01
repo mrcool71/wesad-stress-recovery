@@ -1,4 +1,4 @@
-"""Runs the full Month-2 pipeline end to end: the professor's ITSA-based
+"""Runs the full Month-2 pipeline end to end: the ITSA-based
 meditation-recovery analysis, then Weeks 5-8 (LSTM, TCN, Transformer,
 tuning + final comparison).
 

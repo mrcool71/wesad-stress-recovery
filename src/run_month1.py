@@ -1,5 +1,5 @@
 """Runs the full Month-1 pipeline end to end: Weeks 1-4 plus the
-meditation-group analysis requested by the advisor.
+meditation-group analysis.
 
 Usage:
     .venv/Scripts/python src/run_month1.py
