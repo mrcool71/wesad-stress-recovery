@@ -1,0 +1,2 @@
+model,overall_mae_s,mean_per_subject_mae_s,std_per_subject_mae_s,mean_train_time_s
+LSTM,37.70794217007232,34.645762449502946,59.02128749062012,18.69142220815023

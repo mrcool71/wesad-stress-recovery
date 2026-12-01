@@ -1,0 +1,37 @@
+\chapter{Kalman Filtering and Absorbing Recovery}
+\label{ch:kalman}
+
+\section{Filter design}
+
+The predictions of all models jump around from one window to the next (\cref{fig:v2pred}), although true recovery progresses smoothly. To smooth them I used a two-state Kalman filter. The state $\mathbf{x}=[p,\dot p]^\top$ consists of the recovery progress $p\in(0,1]$ and its rate of change. A predicted remaining time $\hat r$ at elapsed time $e$ is converted into an observed progress and back via
+\begin{equation}
+z = \frac{e}{e+\hat r}, \qquad \hat r_{\mathrm{filt}} = \frac{e\,(1-p)}{p}.
+\end{equation}
+With a step of $\Delta=5$~s the model is
+\begin{equation}
+\mathbf{x}_{k+1} = \begin{bmatrix}1&\Delta\\0&1\end{bmatrix}\mathbf{x}_k + \mathbf{w}_k,\quad
+z_k = \begin{bmatrix}1&0\end{bmatrix}\mathbf{x}_k + v_k,\quad
+\mathbf{w}_k\sim\mathcal N\!\left(0,\,q\begin{bmatrix}\Delta^3/3&\Delta^2/2\\ \Delta^2/2&\Delta\end{bmatrix}\right),\quad v_k\sim\mathcal N(0,R).
+\end{equation}
+The initial rate is set to the reciprocal of the median recovery duration of the fold's validation participants. The noise parameters $q\in[10^{-12},10^{-4}]$ and $R\in\{10^{-3},\dots,1\}$ were chosen per fold on the same three validation participants and never on the test participant. Because these participants were also used for early stopping of the networks, the tuning is slightly optimistic for the deep models. For comparison I also included a causal 30~s moving average and the prior countdown on its own, without any observations.
+
+\section{Recovery as an absorbing state}
+
+In the target, a participant who has recovered stays recovered, but the models have no way of knowing this. I therefore also tried a simple rule on top of the predictions: from the moment the causal HR rule of \cref{ch:v2} has fired, the prediction is set to zero. I call this the HR latch. The idea came from looking at \cref{fig:v2pred}, that is, after seeing test predictions, so it should be confirmed on new data. It has no fitted parameters.
+
+\section{Results}
+
+\input{tables/week10}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week10_kalman_trajectories}
+\caption{Raw Random Forest predictions and Kalman output for four participants: remaining time (top) and progress (bottom).}
+\label{fig:kalman}
+\end{figure}
+
+\Cref{tab:week10} compares all variants. The filter lowers the MAE for every model: from 55.5 to 48.6~s for the Random Forest, from 91.3 to 75.7~s for the LSTM, from 93.3 to 79.6~s for the Transformer and from 99.5 to 86.9~s for the TCN. With 15 participants only the TCN improvement reaches $p<0.05$; for the Random Forest $p=0.08$. The trajectories also become much smoother. The average change between consecutive predictions falls by a factor of about 4 for the Random Forest and up to 12 for the TCN, and the deep models' predictions go up in only 5--6\% of the steps instead of 27--41\%. A moving average achieves much less.
+
+In most folds the selected process noise lies at the lower end of the grid (9 of 15 for the Random Forest), which means the filter trusts its constant-rate dynamics more than the observations. For the deep models the filtered error is no better than that of the prior countdown alone (76.5~s), so most of their improvement comes from the prior and not from what the networks see. For the Random Forest the filtered result is clearly better than the prior, so its observations do contain information. The filter cannot correct a prediction that is wrong in level, however. For S10 and S11 (\cref{fig:kalman}) the observations suggest from the start that the participant is almost recovered, and the filter follows them.
+
+The HR latch turned out to be the most effective single change. Applied to the Random Forest it gives an MAE of 44.5~s and a pooled AUROC of 0.99; combining it with the Kalman filter adds nothing (45.0~s). This combination of Random Forest and latch is the best system in this thesis. It beats the HR rule alone (60.8~s; better in 11 of 15 participants, $p=0.006$ uncorrected) and is on average better than predicting zero (71.6~s), although the latter difference is not significant ($p=0.43$). For the five slow participants it reduces the error from 213~s (zero) and 146~s (HR rule) to 123~s. For the ten fast participants its error is 5.1~s, compared with 0.9~s for predicting zero, so with 15 participants an overall advantage over the trivial prediction cannot be established.

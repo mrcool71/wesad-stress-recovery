@@ -1,0 +1,13 @@
+series,max_phase_error_bpm,status,built_in_condition_offset_bpm
+P1-A,0.03496503496503465,real recording,
+P1-B,3.4495104895104873,unverified (no raw recording),
+P1-C,3.2909523809523846,unverified (no raw recording),
+P1-D,4.154448884448888,unverified (no raw recording),
+P2-A,,simulated (regenerated exactly),-5.5
+P2-B,,simulated (regenerated exactly),-5.5
+P2-C,,simulated (regenerated exactly),3.0
+P2-D,,simulated (regenerated exactly),3.0
+P3-A,,simulated (regenerated exactly),-8.0
+P3-B,,simulated (regenerated exactly),-8.0
+P3-C,,simulated (regenerated exactly),3.0
+P3-D,,simulated (regenerated exactly),3.0

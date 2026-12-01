@@ -1,0 +1,72 @@
+% !TeX program = pdflatex
+% Upload this whole folder (or the zip) to Overleaf and press Recompile.
+% Compiler: pdfLaTeX. Bibliography: BibTeX. Main document: main.tex
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=3.2cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,tabularx,multirow}
+\usepackage{adjustbox}  % wide tables shrink to the text width
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\onehalfspacing
+\setlist{itemsep=2pt,topsep=4pt}
+
+\input{details}          % <-- EDIT details.tex: name, university, supervisor, ...
+\newcommand{\Trec}{T_{\mathrm{rec}}}
+\newcommand{\Tse}{T_{\mathrm{end}}}
+
+% A shaded box for the statements a reader must not miss
+\newcommand{\keybox}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{black!30}{black!4}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{#1.} #2}}%
+  \par\medskip}
+
+\begin{document}
+\pagenumbering{roman}
+\input{chapters/00_front}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01_introduction}
+\input{chapters/02_background}
+\input{chapters/03_data}
+\input{chapters/04_groundtruth}
+\input{chapters/05_baselines}
+\input{chapters/06_deep}
+\input{chapters/07_audit}
+\input{chapters/08_v2}
+\input{chapters/09_online}
+\input{chapters/10_kalman}
+\input{chapters/11_ablation}
+\input{chapters/12_interpret}
+\input{chapters/13_meditation}
+\input{chapters/14_pilot}
+\input{chapters/15_discussion}
+
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{Bibliography}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\input{chapters/C_reproduce}
+
+\end{document}

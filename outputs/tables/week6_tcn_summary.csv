@@ -1,0 +1,2 @@
+model,overall_mae_s,mean_per_subject_mae_s,std_per_subject_mae_s,mean_train_time_s
+TCN,53.99685214676821,53.63871091206868,53.62762182386985,48.06601173082988

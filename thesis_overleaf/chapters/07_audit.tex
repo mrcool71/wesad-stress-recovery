@@ -1,0 +1,50 @@
+\chapter{Re-examining the First Results}
+\label{ch:audit}
+
+Before building the remaining experiments on top of the tuned LSTM, I re-scored all earlier predictions against a few trivial baselines. This turned up several problems, which are described in this chapter. The original results are left unchanged in \cref{ch:classical,ch:deep}.
+
+\section{A constant prediction of zero beats every model}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{audit_v1_trivial_baseline}
+\caption{(a) Share of windows in which the participant is still recovering. (b) Overall MAE of every original model compared with a constant prediction of zero.}
+\label{fig:auditzero}
+\end{figure}
+
+The evaluation windows run until the end of the recording, 24--66 minutes after the stressor, while recovery usually takes less than two minutes. As a result, 89.6\% of the windows have a target of zero (\cref{fig:auditzero}a). Simply predicting $\hat y = 0$ everywhere gives an MAE of 35.8~s on the windows of the deep models and 33.3~s on those of the classical models, and none of the trained models does better than that (\cref{fig:auditzero}b and \cref{tab:audit}).
+
+\input{tables/audit_v1}
+
+\section{The LSTM had collapsed to zero}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{audit_v1_lstm_collapse}
+\caption{Actual remaining time and prediction of the first LSTM for the four slowest recoveries.}
+\label{fig:auditcollapse}
+\end{figure}
+
+The largest value the LSTM predicts for any window of any participant is 26~s. For S11, whose true remaining time starts at 1005~s, the largest prediction is 0.6~s (\cref{fig:auditcollapse}). On the windows where the participant is still recovering, the LSTM's MAE is 339~s, hardly better than the 345~s of predicting zero. The curves that seemed to match for S2--S4 matched only because both were close to zero.
+
+I think two things caused this. The squared-error loss on a target that is almost always zero pulls the predictions down. More importantly, early stopping was based on a single validation participant. When that participant recovers quickly, the lowest validation loss belongs to a network that outputs values near zero, which is what the network does during its first epochs. In the fold that tests S11, for example, the validation participant was S13, with only 17 recovering windows out of 317.
+
+The Random Forest and XGBoost have a higher overall MAE but do better on the recovering windows (267 and 268~s, compared with 351~s for zero on the same windows). Ranking the models by overall MAE therefore reversed the order of usefulness: the models that had actually learned something were penalised for predicting non-zero values in the 90\% of windows where zero is correct.
+
+\section{The tuned learning rate was never used}
+
+The final tuning run called the training function without passing the selected learning rate, so the ``tuned'' LSTM and Transformer were in fact reruns of the default configuration with a different random initialisation. This explains why tuning seemed to make no difference. After fixing the bug and retraining, the LSTM reaches 37.2~s and the Transformer 38.1~s with a learning rate of $5\times10^{-4}$, still worse than predicting zero. A smaller issue is that the five screening folds (S2--S6) were also part of the reported test average, which is a mild form of selection on the test data.
+
+\section{The protocol label was used as an input}
+
+The sixth input channel of the sequence models is the experimenter's condition label. A wearable device would not have this information, and after the stressor it effectively encodes the elapsed protocol time, so it should not be an input.
+
+\section{The attention pattern is nearly uniform}
+
+I had first described the attention map of \cref{fig:attn1} as showing a narrow band of informative time steps. Its values, however, range only from 0.0145 to 0.0203 around the uniform value of 0.0167. \Cref{ch:interpret} examines this over all participants.
+
+\section{Consequences}
+
+Taken together, these findings mean that several earlier conclusions do not hold. The LSTM is not the best model and does not beat the classical baselines; it is equivalent to predicting zero. The error of 80--100~s expected in the plan is not a meaningful benchmark for this windowing. The checkpoint saved after tuning outputs values close to zero and is not a sensible starting point for online adaptation. And because the tuned learning rate was never applied, I cannot say that tuning had no effect.
+
+These are exactly the kinds of problems described in the methodological literature (\cref{sec:pitfalls}), and they share a common cause: no trivial baseline had been included from the start. The next chapter describes a revised protocol that addresses them.

@@ -1,0 +1,21 @@
+\begin{table}[!htbp]
+\centering
+\caption{Online adaptation, Experiment A (mean over 15 adapt/held-out pairs, 3 seeds; MAE in seconds, before $\rightarrow$ after fine-tuning). $p$: Wilcoxon test on the second held-out subject.}
+\label{tab:week9}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrrr}
+\toprule
+Learning rate & Replay & Adapted subject & Second held-out & Training subjects & Improved & $p$ \\
+\midrule
+1e-05 & no & 89.2 $\rightarrow$ 77.0 & 89.0 $\rightarrow$ 87.3 & 42.5 $\rightarrow$ 43.5 & 10/15 & 0.229 \\
+1e-05 & yes & 89.2 $\rightarrow$ 78.7 & 89.0 $\rightarrow$ 86.7 & 42.5 $\rightarrow$ 41.1 & 12/15 & 0.035 \\
+1e-04 & no & 89.2 $\rightarrow$ 41.6 & 89.0 $\rightarrow$ 95.7 & 42.5 $\rightarrow$ 58.3 & 8/15 & 0.890 \\
+1e-04 & yes & 89.2 $\rightarrow$ 49.3 & 89.0 $\rightarrow$ 91.7 & 42.5 $\rightarrow$ 41.0 & 9/15 & 0.639 \\
+1e-03 & no & 89.2 $\rightarrow$ 14.3 & 89.0 $\rightarrow$ 116.5 & 42.5 $\rightarrow$ 103.4 & 8/15 & 0.804 \\
+1e-03 & yes & 89.2 $\rightarrow$ 20.1 & 89.0 $\rightarrow$ 87.5 & 42.5 $\rightarrow$ 31.3 & 7/15 & 0.890 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

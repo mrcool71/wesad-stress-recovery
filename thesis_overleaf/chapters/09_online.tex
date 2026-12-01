@@ -1,0 +1,31 @@
+\chapter{Online Adaptation}
+\label{ch:online}
+
+\section{Setup}
+
+A deployed system would keep meeting new people. Once a person's recovery time has been observed, their windows can be labelled after the fact and used to update the model. The question in the plan was whether such an update helps for the next, still unseen person. I used the LSTM from the corrected protocol, because the checkpoint saved after the original tuning outputs values close to zero (\cref{ch:audit}) and tree ensembles cannot simply be fine-tuned.
+
+In the first experiment, for every participant $a$ I fixed a second held-out participant $b$ and trained a global model on the remaining 13 (10 for training and 3 for validation). The windows of $a$ were passed through the model in order and predicted. The model was then fine-tuned for 10 epochs on $a$'s windows, either alone or mixed 1:1 with a replay buffer of 128 training windows, following the common practice in continual learning of keeping a small memory of earlier examples \cite{lopezpaz2017gem}. I tried learning rates of $10^{-5}$, as in the plan, as well as $10^{-4}$ and $10^{-3}$. Before and after fine-tuning I measured the error on $a$ itself (how well the model fits what it has just seen), on $b$ (whether anything transfers, which is the actual question) and on the original training participants (forgetting). The results are averaged over 15 pairs and 3 seeds.
+
+The second experiment simulates a stream. A model trained on 7 participants (4 for training and 3 for validation) meets the other 8 one after another. Each new participant is first predicted and then used for adaptation with replay. This was repeated for 5 random orders and compared with the same model left unchanged.
+
+\section{Results}
+
+\input{tables/week9}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week9_online_adaptation}
+\caption{(a) Change in MAE on the second held-out participant. (b) Change in MAE on the original training participants. (c) Balanced MAE in the simulated stream, measured before adapting to each new participant.}
+\label{fig:week9}
+\end{figure}
+
+\Cref{tab:week9,fig:week9} show the results. The error on the adapted participant itself falls as the learning rate increases, from 89~s to 20~s at $10^{-3}$ with replay. This is a resubstitution error, though, and only shows that the model is able to absorb the new data.
+
+What matters is the effect on the next person, and that effect is small. With the planned learning rate of $10^{-5}$ and replay, the error on the second participant improves by 2.3~s on average (in 12 of 15 pairs, $p=0.035$). With six settings compared, this does not survive a Bonferroni correction ($0.05/6 \approx 0.008$). Higher learning rates do not help on average, and without replay they make things worse, by 27.5~s at $10^{-3}$. Replay does what it is supposed to do: without it the error on the training participants rises from 42.5~s to 103.4~s at $10^{-3}$, while with it the error even drops to 31.3~s.
+
+In the simulated stream adaptation does not help. The unchanged model has an MAE of 98.4~s (balanced MAE 81.4~s); the adaptive versions reach 93.4--110.7~s (balanced 86.3--101.3~s). The differences between arrival orders are larger than 11~s, so none of the settings can be distinguished from the unchanged model.
+
+\section{Interpretation}
+
+Fine-tuning on one person mainly teaches the model that person's recovery duration. Since recovery durations differ between people by a factor of ten or more, this information does not help for the next person. The situation in which adaptation should really pay off is the same person at a later time. WESAD contains only one stress episode per participant, so this could not be tested here; it would need data with repeated episodes (\cref{ch:pilot}).

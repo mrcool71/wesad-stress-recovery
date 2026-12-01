@@ -1,0 +1,28 @@
+\begin{table}[!htbp]
+\centering
+\caption{Cross-dataset test with HR, EDA and RESP only, WESAD: windows up to 870~s after stress end. DriveDB: windows of the whole final rest (868--947~s).}
+\label{tab:cross}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrrr}
+\toprule
+Dataset & Model & MAE all & Active & Recov. & Act.\ pooled & AUROC pooled \\
+\midrule
+WESAD (LOSO) & RandomForest (no ACC) & 76.6 & 193.3 & 22.6 & 231.2 & 0.92 \\
+WESAD (LOSO) & HR rule + mean residual & 82.9 & 290.5 & 16.5 & 267.5 & 0.98 \\
+WESAD (LOSO) & Median countdown & 97.7 & 152.6 & 0.5 & 358.5 & 0.57 \\
+WESAD (LOSO) & Always zero & 98.3 & 162.5 & 0.0 & 362.3 & 0.50 \\
+WESAD (LOSO) & LSTM (HR+EDA+RESP) & 108.5 & 191.8 & 41.6 & 289.4 & 0.73 \\
+WESAD (LOSO) & Elapsed-time mean & 149.9 & 229.9 & 86.8 & 303.3 & 0.58 \\
+\midrule
+DriveDB & Always zero & 0.3 & 13.0 & 0.0 & 19.5 & 0.50 \\
+DriveDB & Median countdown & 1.5 & 31.0 & 1.2 & 18.5 & 0.99 \\
+DriveDB & HR rule + mean residual & 13.5 & 283.7 & 9.4 & 274.3 & 0.98 \\
+DriveDB & RandomForest (no ACC) & 17.1 & 44.8 & 16.6 & 40.1 & 0.82 \\
+DriveDB & LSTM (HR+EDA+RESP) & 31.2 & 16.8 & 31.0 & 21.0 & 0.77 \\
+DriveDB & Elapsed-time mean & 95.2 & 221.7 & 93.3 & 210.4 & 0.99 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -1,0 +1,56 @@
+\chapter{Ablation, Robustness and Error Analysis}
+\label{ch:ablation}
+
+All experiments in this chapter use the corrected protocol with LOSO and three seeds. I analysed both the Random Forest, as the best model overall, and the LSTM, as the best sequence model.
+
+\section{Which signals matter}
+
+Each row of \cref{tab:ablation} is a complete retraining with a subset of the inputs, and \cref{fig:ablation} shows the resulting errors.
+
+\input{tables/week11_ablation}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week11_ablation}
+\caption{MAE over all windows for different input subsets.}
+\label{fig:ablation}
+\end{figure}
+
+Heart rate is indispensable. Without it, the Random Forest's error rises from 55.5 to 139.1~s ($p<0.001$) and its pooled AUROC falls to 0.44, below chance. This was to be expected, since the target is defined on HR. EDA, on the other hand, contributes little: removing it costs 3.1~s ($p=0.98$), and EDA on its own reaches an AUROC of only 0.54. This does not confirm the feature-importance ranking of \cref{ch:classical}, where EDA came second and third. It also means that the result of \cref{ch:v2} does not depend on the non-causal cvxEDA features. Motion helps a little (4.7~s, $p=0.041$ uncorrected; 27~s on the active windows) and respiration not at all.
+
+For the LSTM, fewer channels are better. With HR alone it reaches 65.6~s and an AUROC of 0.88, compared with 91.3~s and 0.65 with all five signals, and the most harmful channels are skin temperature and EDA. Both drift over the session and differ a lot between people, and the network has only 11 recovery events to learn from. Apart from the loss of HR, however, none of the LSTM differences is significant on its own ($p$ between 0.12 and 0.49). Adding the elapsed time does not help the Random Forest ($-0.9$~s), and adding the protocol label does not help the LSTM either ($+1.0$~s, $p=0.56$). So the label in the original models was a conceptual mistake (\cref{ch:audit}), but it was not what limited or inflated those results.
+
+\section{Robustness to poor data}
+
+To test robustness I corrupted the test data while training the models on clean data. For the Random Forest the 1~Hz signals were corrupted before feature extraction; for the LSTM the windows were corrupted directly. I simulated Gaussian noise, motion bursts that hit HR, EDA and acceleration together in random 10~s blocks, randomly missing samples (filled by carrying the last value forward), and a gap at the end of the window, in which case the forest uses the remaining samples and the LSTM receives zeros. The results are shown in \cref{fig:robust,tab:rfrobust}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week11_robustness}
+\caption{Effect of corrupted test data on overall MAE (top) and pooled AUROC (bottom). Dotted line: chance level.}
+\label{fig:robust}
+\end{figure}
+
+\input{tables/week11_rf_robust}
+
+The Random Forest copes very well with missing data. With 75\% of the samples lost its MAE rises only from 55.5 to 57.3~s, and with 90\% lost to 60.9~s; losing the last half of the window costs 5.6~s. It is much more sensitive to noise and motion artefacts. Noise of one baseline standard deviation costs 9~s and of two standard deviations 21~s, and motion bursts in a quarter of the blocks cost 18~s. The likely reason is that the HRV features and the HR standard deviation increase directly with noise. Losing the HR sensor during use costs 18~s and brings the AUROC down to 0.57, whereas losing any other sensor costs at most 6~s.
+
+The LSTM hardly changes under any of the corruptions (\cref{fig:robust}), and its MAE even goes down when the end of the window is set to zero. I do not read this as robustness. The uncorrupted model is already weak, and zeros push its output towards small values, which happen to be right for most windows.
+
+
+\section{Error analysis}
+
+\input{tables/week11_profiles}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week11_error_correlates}
+\caption{Per-participant LSTM error against recovery duration, HR elevation at the end of stress and ECG artefact rate.}
+\label{fig:errors}
+\end{figure}
+
+\Cref{tab:profiles,fig:errors} relate the errors to characteristics of the participants. The worst-predicted participant is S11 for every model (255~s for the Random Forest and 424~s for the LSTM). Its profile shows nothing wrong with the recording: 1.0\% of the R--R intervals are flagged as artefacts, the baseline variability is normal and there is no unusual motion. S11 simply has a very strong reaction, with a mean HR $z$-score of 9.2 during the stressor and 9.1 at its end, and the longest recovery of all. S16 and S14 have similar profiles. These are valid but extreme cases, and when one of them is held out, only two similar participants remain in the training data.
+
+The Random Forest's error is strongly related to the true recovery duration ($\rho=0.87$, $p<0.001$) and to stress reactivity ($\rho=0.77$, $p=0.001$). Signal quality does not seem to be the cause of large errors. The R--R artefact rate is in fact negatively correlated with the LSTM error ($\rho=-0.71$, $p=0.003$), because the participants with the most artefacts (S3, S7 and S17) happen to recover quickly. With 23 correlations tested, one association of this strength can easily arise by chance, and I see no sensible causal explanation for it.
+
+S15 is a different kind of failure. This participant hardly reacted to the stressor in terms of HR, yet the LSTM predicts about 120~s of remaining time throughout, while the Random Forest predicts almost exactly zero. Given the ablation results, slowly drifting channels such as temperature are the most likely cause.

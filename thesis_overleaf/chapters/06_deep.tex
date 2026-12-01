@@ -1,0 +1,55 @@
+\chapter{Deep Sequence Models}
+\label{ch:deep}
+
+This chapter describes the deep-learning experiments as they were originally carried out. How their results should be interpreted is revisited in \cref{ch:audit}.
+
+\section{Data pipeline}
+
+The sequence models receive windows of 60 one-second steps with a stride of 5~s. The windows start 30~s before the end of the stressor, so that the first ones include the last part of the stress phase. Each step has six channels: the $z$-scores of HR, EDA, RESP, TEMP and ACC, and the protocol label. The target is the same as in \cref{ch:classical}, giving 7{,}041 windows in total.
+
+Evaluation used nested LOSO: each participant served once as the test set, one other participant was used for early stopping, and the remaining 13 for training. Training used Adam with a mean-squared-error loss, batches of 256, at most 30 epochs and a patience of 4 epochs.
+
+\section{Architectures}
+
+The LSTM has two layers with 64 and 32 units, dropout of 0.2 and a linear output layer. The TCN consists of five residual blocks, each with two dilated causal convolutions (kernel size 3, dilations 1, 2, 4, 8 and 16, 32 channels); its receptive field of $1+2\cdot2\cdot(1+2+4+8+16)=125$ steps covers the whole window. The Transformer projects the input to 32 dimensions, adds sinusoidal positional encodings and uses two encoder layers with four attention heads, followed by mean pooling and a linear output.
+
+\section{Results}
+
+\begin{table}[!htbp]
+\centering
+\caption{Deep models under the original protocol (nested LOSO, default settings).}
+\label{tab:deepv1}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Model & Overall MAE (s) & Per-subject MAE (s) & Training time per fold (s) \\
+\midrule
+LSTM & 37.7 & 34.6 $\pm$ 59.0 & 18.7 \\
+TCN & 54.0 & 53.6 $\pm$ 53.6 & 48.1 \\
+Transformer & 39.9 & 37.6 $\pm$ 57.7 & 107.4 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+The LSTM came out ahead (37.7~s), the Transformer close behind (39.9~s), and the TCN worse by some margin (54.0~s and also nearly three times slower to train). These looked like good numbers at the time.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{week5_lstm_pred_vs_actual}
+\caption{First LSTM: predicted and actual remaining time for four held-out participants. Note the different vertical scales: the prediction stays within a few seconds of zero throughout, including for S5, whose true value starts at almost 500~s.}
+\label{fig:week5pred}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{week7_attention_heatmap}
+\caption{Last-layer attention of the Transformer for one window of each of two participants. The colour scale runs from about 0.0145 to 0.0203; uniform attention over 60 steps would be 0.0167.}
+\label{fig:attn1}
+\end{figure}
+
+\section{Hyperparameter tuning}
+
+For the two best architectures I tuned the hidden size, the learning rate ($10^{-3}$ and $5\times10^{-4}$) and the sequence length (30 and 60~s). Each configuration was screened on five outer folds (S2--S6) before being rerun on all 15. The tuned LSTM reached 38.2~s and the Transformer 39.8~s --- essentially unchanged from the defaults.
+
+At the time, the conclusion was that the plain LSTM was the best model and that both networks outperformed the classical baselines. Looking back, there were warning signs I did not act on: the predictions in \cref{fig:week5pred} are almost flat throughout, all three architectures make nearly the same error on S11 (about 194~s each regardless of architecture), and the attention map in \cref{fig:attn1} is close to uniform despite what I had first described as a narrow band of informative time steps. \Cref{ch:audit} picks these up.

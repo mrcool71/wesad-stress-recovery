@@ -1,0 +1,2 @@
+n_samples,median_sampling_s,baseline_mean,baseline_sd,peak,peak_time_s,hrr60,hrr120,final_minute_mean,decay_tau_s,decay_asymptote,baseline_band,back_in_band
+198,5.0,85.95,4.031339097031436,158.0,611.0,21.19999999999999,42.0,99.83333333333333,92.62224959923596,98.91605815893698,4.2975,False

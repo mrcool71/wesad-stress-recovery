@@ -1,0 +1,73 @@
+\chapter{Model Diagnosis and Cross-Dataset Test}
+\label{ch:interpret}
+
+All explanations in this chapter were computed for held-out participants, using the model that had not seen them during training.
+
+\section{SHAP values of the Random Forest}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week12_shap_rf}
+\caption{(a) SHAP values per feature, coloured by the rank of the feature value. (b) SHAP value of mean HR plotted against mean HR; grey marks the recovery band.}
+\label{fig:shaprf}
+\end{figure}
+
+Mean HR dominates the Random Forest (\cref{fig:shaprf}a), with an average absolute contribution of 122~s, three and a half times that of the next feature. \Cref{fig:shaprf}b shows a clear threshold. Inside and below the band, mean HR lowers the prediction by about 100~s; between 1 and 2.5 standard deviations above baseline its contribution rises steeply; and further above it adds between 150 and 500~s. In other words, the forest has essentially rediscovered the rule that defines the target, with a rough scale for how far above the band a person is.
+
+The smaller effects point in plausible directions. Higher RMSSD and pNN50, both markers of vagal activity, shorten the predicted time, and a higher tonic EDA lengthens it. More motion also shortens it, probably because participants start moving once the protocol allows them to, which says more about this laboratory protocol than about physiology. SHAP ranks the tonic EDA second, whereas the ablation in \cref{ch:ablation} showed that removing EDA costs almost nothing. These two findings are compatible: the model uses EDA when it is available, but the information it carries is either redundant or does not generalise between people.
+
+\section{SHAP values of the LSTM}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week12_shap_lstm}
+\caption{Gradient SHAP for the LSTM, 80 windows per held-out participant: (a) total per signal, (b) distribution over the 60~s window.}
+\label{fig:shaplstm}
+\end{figure}
+
+The LSTM also relies on HR most (\cref{fig:shaplstm}; 89~s), but skin temperature comes second (55~s), and on the active windows temperature matters about as much as HR (94 against 96~s). Since removing temperature actually improves the LSTM (\cref{ch:ablation}), the network seems to have latched onto a slowly drifting channel that distinguishes the training participants but says nothing useful about new ones. Over time, 78\% of the attribution falls on the last 20~s of the window, so the network mainly uses the most recent level of the signals and hardly the trend.
+
+\section{Transformer attention}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{week12_attention_profile}
+\caption{Attention received by each time step, averaged over held-out windows; the shaded area spans the 10th to 90th percentile.}
+\label{fig:attn2}
+\end{figure}
+
+Relative to a uniform distribution, the entropy of the attention received is 0.90 in the first layer and 0.999 in the second (\cref{fig:attn2}). In practice the second layer therefore acts as an average pool. In the first layer individual windows do show pronounced peaks, with weights of up to 0.57, but on average neither recovering nor recovered windows have a preferred position. The earlier interpretation that the Transformer focuses on a narrow band of time steps is therefore not supported. Given its weak predictive performance, and the general caution about reading attention as explanation \cite{jain2019attention}, I do not attempt a physiological interpretation.
+
+\section{Cross-dataset test on DriveDB}
+
+\subsection{Setup}
+
+DriveDB \cite{healey2005driver,goldberger2000physionet} contains recordings of drivers during a rest of about 15 minutes, about 50 minutes of city and highway driving, and a final rest. I treated the end of the drive as the end of the stressor and applied the same recovery rule, using the first rest as the baseline. The phases were located with the marker channel. Of the 11 recordings I downloaded, drive09 and drive16 were excluded because they do not contain a complete final rest. HR was extracted from the ECG with the same code as for WESAD, and EDA is the skin conductance measured at the hand.
+
+DriveDB has neither wrist temperature nor acceleration, so I retrained the models on all 15 WESAD participants using only HR, EDA and respiration (a Random Forest without the motion feature and an LSTM with three channels) and applied them to DriveDB without any further fitting. The plan also mentioned AffectiveROAD, but I did not use it. \Cref{tab:drives} lists the recordings.
+
+\input{tables/week12_drives}
+
+\subsection{Results}
+
+\input{tables/week12_cross}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week12_crossdataset}
+\caption{The same models and baselines on WESAD (LOSO) and on DriveDB, using windows up to 870~s.}
+\label{fig:cross}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{week12_drivedb_trajectories}
+\caption{Predictions of the WESAD-trained models on the DriveDB recordings.}
+\label{fig:drives}
+\end{figure}
+
+\Cref{tab:cross,fig:cross} compare the two datasets, and \cref{fig:drives} shows each recording. Driving turned out to be a much milder stressor than the TSST. Mean HR during the drive was only 0.5--2.1 baseline standard deviations above rest, and HR was back inside the band after 0--79~s (median 33~s). As a result only 25 of the 1{,}573 windows are active, spread over five of the nine recordings.
+
+The low errors on DriveDB (17~s for the Random Forest and 31~s for the LSTM, against 77 and 108~s on WESAD) should therefore not be read as good transfer, since predicting zero gives 0.3~s. Both models overestimate the remaining time in recovered windows, by 17 and 31~s on average, whenever HR rises during the final rest; drive12 and drive10 are the worst cases. The ranking of windows transfers partly: the pooled AUROC of the Random Forest drops from 0.92 to 0.82, and that of the LSTM stays at around 0.75. With only 25 active windows from five recordings these values are very uncertain. The elapsed-time baselines reach 0.99 because every recovery in DriveDB is short, and the causal HR rule, which has no parameters, transfers unchanged (AUROC 0.98).
+
+This test shows a shift in the distribution of the target (a different stressor with much faster recovery) as well as in the sensors. A model trained on one stressor does not carry its time scale over to another. With so few active windows, DriveDB mainly tests for false alarms; testing whether recovery can be anticipated would need a dataset with strong and repeated stressors.

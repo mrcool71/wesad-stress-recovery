@@ -1,0 +1,33 @@
+\chapter{Background and Related Work}
+\label{ch:background}
+
+\section{Physiology of stress and recovery}
+
+During an acute psychological stressor, sympathetic activity rises and parasympathetic (vagal) activity drops. Heart rate goes up, beat-to-beat variability falls, skin conductance climbs, and breathing quickens and becomes less regular. Once the stressor ends, these changes reverse --- but not at the same rate. Vagal reactivation happens quickly at the sinus node, so HR can fall within seconds. Skin conductance is different: electrodermal activity reflects sweat-gland output, which is controlled only by the sympathetic branch, and the slowly varying tonic level can remain elevated for many minutes \cite{boucsein2012eda}. So what ``recovered'' means depends entirely on which signal you are looking at. That turned out to be the first real difficulty of this project, before any model was trained (\cref{ch:groundtruth}).
+
+Heart-rate recovery speed is also clinically interesting independent of stress. A drop of 12~bpm or less in the first minute after exercise is associated with higher mortality \cite{cole1999hrr}, which is part of why it is a natural starting point for defining recovery here. HRV measures such as RMSSD and pNN50 capture vagal tone in a 60-second window and are standard features in this area \cite{taskforce1996hrv}.
+
+\section{The WESAD dataset}
+
+WESAD \cite{schmidt2018wesad} contains recordings from 15 participants who wore a chest device (RespiBAN, 700~Hz) and a wrist device (Empatica E4, 4--64~Hz) through a fixed laboratory protocol: a neutral baseline, the Trier Social Stress Test (TSST) \cite{kirschbaum1993tsst}, an amusement condition and two guided meditations. Almost all published work on WESAD frames it as a three-class classification problem (baseline, stress, amusement); the original paper reports about 80\% accuracy for three classes and 93\% for stress versus non-stress. This thesis asks something different: not whether someone is currently stressed, but how many seconds remain until their HR is back inside its own resting range.
+
+\section{Personalised normalisation}
+
+Resting HR, skin conductance and breathing rate vary substantially between healthy individuals. The standard fix is to normalise each person by their own baseline mean and standard deviation \cite{novak2012survey}. For this project it also gives a natural target definition: being ``recovered'' in $z$-score space just means being close to zero, which is intuitive and does not require choosing absolute thresholds.
+
+\section{Models considered}
+
+Random Forests \cite{breiman2001rf} and gradient-boosted trees such as XGBoost \cite{chen2016xgboost} operate on summary features per window and tend to be reliable on small tabular datasets. They were the natural starting point. The three sequence models take the raw window as input: Long Short-Term Memory networks \cite{hochreiter1997lstm} maintain a gated recurrent state, temporal convolutional networks \cite{bai2018tcn} achieve a long receptive field through dilated causal convolutions and residual connections, and Transformers \cite{vaswani2017attention} use multi-head self-attention so every time step can directly influence every other.
+
+\section{Adaptation, filtering and interpretation}
+
+For continual learning, one of the simplest ways to prevent forgetting is to keep a small buffer of past examples and mix them into new updates --- gradient episodic memory \cite{lopezpaz2017gem} formalises this idea. For smoothing predictions over time, the Kalman filter \cite{kalman1960,welch1995kalman} is the natural choice when you can write down a simple dynamical model: it combines a prior about how the quantity changes with noisy observations in an optimal way. SHAP values \cite{lundberg2017shap,lundberg2020trees} decompose a prediction into contributions from each input feature and are the main tool used to understand what the models rely on. Attention weights are sometimes used for the same purpose, though there is good reason to be cautious about reading them as explanations of what the model is actually doing \cite{jain2019attention}.
+
+\section{Evaluation pitfalls with few subjects}
+\label{sec:pitfalls}
+
+Two points from the methodological literature shaped how this project was set up. First, in physiological time-series tasks, splitting by window rather than by person puts data from the same individual on both sides of the train/test boundary, which inflates reported performance; leave-one-subject-out evaluation is closer to what deployment would look like \cite{saeb2017need}. I used LOSO from the start. Second, a large-scale review found that leakage and weak baselines are behind many of the most over-optimistic results in machine-learning-based science \cite{kapoor2023leakage}. I did not take the second point seriously enough initially, which is what \cref{ch:audit} is about.
+
+\section{Interrupted time series analysis}
+
+An interrupted time series analysis estimates the effect of an intervention by fitting a trend to the period before it, extrapolating that trend as a counterfactual, and comparing the observed series against it \cite{wagner2002its,bernal2017its}. My supervisor suggested trying this after a recent methodological article \cite{hervas2026itsa} that recommends checking stationarity, autocorrelation and the strength of the pre-intervention trend before interpreting any coefficient. In \cref{ch:meditation} I apply it with the end of the stressor as the intervention point.

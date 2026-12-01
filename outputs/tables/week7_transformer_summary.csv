@@ -1,0 +1,2 @@
+model,overall_mae_s,mean_per_subject_mae_s,std_per_subject_mae_s,mean_train_time_s
+Transformer,39.934969096779064,37.55810200373332,57.662085041057196,107.43490198453267
