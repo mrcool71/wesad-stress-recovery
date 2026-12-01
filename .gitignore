@@ -33,9 +33,13 @@ build/
 Thumbs.db
 *.swp
 
-# Personal planning documents
+# Personal planning documents and reports
 Thesis plan weekly.pdf
 Vedant_Thesis work.pdf
+docs/
+thesis_overleaf/
+thesis_overleaf.zip
+thesis_overleaf_light/
 
 # Font files (Microsoft-copyrighted – install locally)
 assets/fonts/
